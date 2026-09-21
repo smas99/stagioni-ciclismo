@@ -192,7 +192,7 @@
       : 'Sconosciuto';
 
     const startDate = new Date(a.startDateLocal);
-    const tipo = (a.workoutType === 11) ? 'gara' : 'allenamento';
+    const tipo = (a.workoutType === 11) ? 'gara' : (a.commute ? 'lavoro' : 'allenamento');
 
     const activity = {
       data: isNaN(startDate) ? '' : startDate.toISOString().slice(0, 10),
