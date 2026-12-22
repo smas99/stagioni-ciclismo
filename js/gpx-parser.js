@@ -201,6 +201,21 @@ const GpxParser = (() => {
     return found.map(f => f.name);
   }
 
+   /**
+   * Distanza in metri tra il punto `p` e il segmento a-b (approssimazione
+   * piana, precisa a queste scale). `t` (0..1) indica in che punto del
+   * segmento si trova il punto più vicino.
+   */
+  function distanceToSegment(p, a, b) {
+    const k = toRad(1) * EARTH_R;
+    const c = Math.cos(toRad(p.lat));
+    const ax = (a.lon - p.lon) * k * c, ay = (a.lat - p.lat) * k;
+    const dx = (b.lon - a.lon) * k * c, dy = (b.lat - a.lat) * k;
+    const len2 = dx * dx + dy * dy;
+    const t = len2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
+    return { distance: Math.hypot(ax + t * dx, ay + t * dy), t };
+  }
+
   /**
    * Scorre il tracciato e determina l'insieme (in ordine di prima comparsa)
    * dei comuni della provincia di Cuneo attraversati: un comune è
