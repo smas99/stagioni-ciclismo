@@ -201,7 +201,7 @@ const GpxParser = (() => {
     return found.map(f => f.name);
   }
 
-   /**
+  /**
    * Distanza in metri tra il punto `p` e il segmento a-b (approssimazione
    * piana, precisa a queste scale). `t` (0..1) indica in che punto del
    * segmento si trova il punto più vicino.
@@ -219,34 +219,25 @@ const GpxParser = (() => {
   /**
    * Scorre il tracciato e determina l'insieme (in ordine di prima comparsa)
    * dei comuni della provincia di Cuneo attraversati: un comune è
-   * considerato attraversato se il tracciato passa entro il raggio di
-   * rilevamento proprio di quel comune (`c.radiusM`, di default
-   * MARKER_PROXIMITY_M salvo override in `posizioni.raggio_m` per i comuni
-   * più estesi) dal suo punto sulla mappa. Per performance, campiona un
-   * punto ogni `sampleEveryM` metri circa.
+   * considerato attraversato se la LINEA del tracciato (i segmenti tra punti
+   * consecutivi, non solo i punti) passa entro il raggio di rilevamento di
+   * quel comune (`c.radiusM`, di default MARKER_PROXIMITY_M) dal suo punto
+   * sulla mappa. Necessario per le polyline semplificate di Strava.
    */
-  function detectComuniAttraversati(points, comuniPoints, sampleEveryM = 150) {
+  function detectComuniAttraversati(points, comuniPoints) {
     const ordered = [];
     const seen = new Set();
-    let lastSampleDist = -Infinity;
-    let cumDist = 0;
 
     for (let i = 0; i < points.length; i++) {
-      if (i > 0) {
-        cumDist += haversine(points[i - 1].lat, points[i - 1].lon, points[i].lat, points[i].lon);
+      const a = points[Math.max(0, i - 1)], b = points[i];
+      const found = [];
+      for (const c of comuniPoints) {
+        if (seen.has(c.name)) continue;
+        const { distance, t } = distanceToSegment(c, a, b);
+        if (distance <= (c.radiusM || MARKER_PROXIMITY_M)) found.push({ name: c.name, t });
       }
-      if (cumDist - lastSampleDist < sampleEveryM && i !== 0 && i !== points.length - 1) {
-        continue;
-      }
-      lastSampleDist = cumDist;
-
-      const names = comuniWithinRadius(points[i].lat, points[i].lon, comuniPoints);
-      names.forEach(name => {
-        if (!seen.has(name)) {
-          seen.add(name);
-          ordered.push(name);
-        }
-      });
+      found.sort((x, y) => x.t - y.t);
+      found.forEach(f => { seen.add(f.name); ordered.push(f.name); });
     }
     return ordered;
   }
