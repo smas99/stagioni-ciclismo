@@ -169,7 +169,7 @@
   }
 
   function deriveMomento(dateObj) {
-    const h = dateObj.getHours();
+    const h = dateObj.getUTCHours();
     if (h >= 5 && h < 12) return 'mattino';
     if (h >= 12 && h < 18) return 'pomeriggio';
     if (h >= 18 && h < 22) return 'sera';
